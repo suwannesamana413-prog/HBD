@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เซอร์ไพรส์วันเกิด</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #ffe4ec 0%, #e9e2ff 50%, #fff3d6 100%);
+      color: #334155;
+      overflow-x: hidden;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+    .top-controls {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 40;
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.88);
+      color: #334155;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 430px;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 28px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+    }
+    .hidden { display: none !important; }
+    .gift-emoji {
+      font-size: 84px;
+      line-height: 1.1;
+      display: inline-block;
+      animation: bounce 1.5s infinite;
+      cursor: pointer;
+      user-select: none;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.04); }
+    }
+    .cake-area {
+      position: relative;
+      display: inline-block;
+      font-size: 82px;
+      line-height: 1.1;
+      margin: 8px 0 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .flame {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 32px;
+      animation: flicker 0.25s infinite alternate;
+    }
+    @keyframes flicker {
+      from { transform: translateX(-50%) scale(1) rotate(-3deg); }
+      to { transform: translateX(-50%) scale(1.12) rotate(3deg); }
+    }
+    h1 {
+      margin: 10px 0 6px;
+      font-size: 26px;
+      color: #db2777;
+    }
+    .sub {
+      margin: 0 0 20px;
+      font-size: 15px;
+      color: #64748b;
+    }
+    .to-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: #7c3aed;
+      margin: 6px 0 12px;
+    }
+    .wish-box {
+      background: #fdf2f8;
+      border: 1px dashed #f9a8d4;
+      border-radius: 18px;
+      padding: 18px 16px;
+      margin-bottom: 20px;
+      font-size: 16px;
+      line-height: 1.65;
+      white-space: pre-line;
+      color: #334155;
+    }
+    .from-name {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 18px;
+    }
+    .btn-primary {
+      border: none;
+      border-radius: 999px;
+      padding: 13px 24px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
+      box-shadow: 0 8px 18px rgba(236, 72, 153, 0.3);
+      cursor: pointer;
+    }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-secondary {
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+      background: #fff;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border-radius: 22px;
+      padding: 22px;
+      text-align: left;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    }
+    .modal h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      color: #db2777;
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #475569;
+    }
+    .field input, .field textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .field textarea { min-height: 90px; resize: vertical; }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+    .toast {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #059669;
+      font-weight: 600;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <div class="top-controls">
+    <button class="icon-btn" id="music-btn" type="button">🎵 เพลง: เปิด</button>
+    <button class="icon-btn" id="edit-btn" type="button">✏️ ปรับแต่งการ์ด</button>
+  </div>
+
+  <main class="stage">
+    <!-- หน้า 1: กล่องของขวัญ -->
+    <section id="step-gift">
+      <div class="gift-emoji" id="gift-box">🎁</div>
+      <h1>มีของขวัญส่งถึงคุณ!</h1>
+      <p class="sub">กดที่กล่องของขวัญหรือปุ่มด้านล่างเพื่อเปิดดูเลย</p>
+      <button class="btn-primary" id="open-gift-btn" type="button">กดเปิดเลย!</button>
+    </section>
+
+    <!-- หน้า 2: เป่าเทียนเค้ก -->
+    <section id="step-cake" class="hidden">
+      <h1>อธิษฐานแล้วเป่าเทียนเลย!</h1>
+      <p class="sub">แตะที่เปลวเทียนหรือกดปุ่มด้านล่างเพื่อเป่าเทียน</p>
+      <div class="cake-area" id="cake-trigger">
+        <span class="flame" id="flame">🔥</span>
+        <span>🎂</span>
+      </div>
+      <br />
+      <button class="btn-primary" id="blow-btn" type="button">เป่าเทียนวันเกิด</button>
+    </section>
+
+    <!-- หน้า 3: การ์ดอวยพร -->
+    <section id="step-card" class="hidden">
+      <div style="font-size: 46px;">🎉🥳🎈</div>
+      <h1>สุขสันต์วันเกิด!</h1>
+      <div class="to-name" id="card-to">ถึง เพื่อนคนพิเศษ</div>
+      <div class="wish-box" id="card-wish">ขอให้ปีนี้เป็นปีที่ใจดีกับเธอมากๆ นะ
+สุขภาพแข็งแรง ยิ้มได้เยอะๆ คิดสิ่งใดสมปรารถนาทุกประการเลย</div>
+      <div class="from-name" id="card-from">จาก คนที่ห่วงใยเสมอ</div>
+      <button class="btn-primary" id="replay-confetti-btn" type="button">🎊 ปล่อยพลุอีกครั้ง</button>
+      <br />
+      <button class="btn-secondary" id="restart-btn" type="button">กลับไปเล่นใหม่อีกครั้ง</button>
+    </section>
+  </main>
+
+  <!-- หน้าต่างปรับแต่งข้อความ -->
+  <div class="modal-backdrop hidden" id="edit-modal">
+    <div class="modal">
+      <h2>✏️ ปรับแต่งการ์ดวันเกิด</h2>
+      <div class="field">
+        <label for="input-to">ถึงใคร</label>
+        <input id="input-to" type="text" placeholder="เช่น ถึง น้องมิ้น / ถึง เพื่อนรัก" />
+      </div>
+      <div class="field">
+        <label for="input-wish">ข้อความอวยพร</label>
+        <textarea id="input-wish" placeholder="พิมพ์คำอวยพรที่ต้องการ..."></textarea>
+      </div>
+      <div class="field">
+        <label for="input-from">จากใคร</label>
+        <input id="input-from" type="text" placeholder="เช่น จาก พี่ชาย / จาก แก๊งเพื่อน" />
+      </div>
+      <div class="toast" id="save-toast"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" style="margin-top:0" id="close-modal-btn" type="button">ปิด</button>
+        <button class="btn-primary" id="save-share-btn" type="button">บันทึก &amp; คัดลอกลิงก์</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultData = {
+      to: "ถึง เพื่อนคนพิเศษ",
+      wish: "ขอให้ปีนี้เป็นปีที่ใจดีกับเธอมากๆ นะ\nสุขภาพแข็งแรง ยิ้มได้เยอะๆ คิดสิ่งใดสมปรารถนาทุกประการเลย",
+      from: "จาก คนที่ห่วงใยเสมอ"
+    };
+
+    function loadData() {
+      const params = new URLSearchParams(window.location.search);
+      const saved = JSON.parse(localStorage.getItem("bday_card_v1") || "{}");
+      return {
+        to: params.get("to") || saved.to || defaultData.to,
+        wish: params.get("wish") || saved.wish || defaultData.wish,
+        from: params.get("from") || saved.from || defaultData.from
+      };
+    }
+
+    let cardData = loadData();
+
+    function renderCard() {
+      document.getElementById("card-to").textContent = cardData.to;
+      document.getElementById("card-wish").textContent = cardData.wish;
+      document.getElementById("card-from").textContent = cardData.from;
+    }
+    renderCard();
+
+    // เสียงเพลง Happy Birthday แบบสร้างเสียงในตัว (ไม่ต้องโหลดไฟล์เสียงภายนอก)
+    let audioCtx = null;
+    let musicEnabled = true;
+    let musicTimer = null;
+    const notes = [
+      [261.63, 0.35], [261.63, 0.35], [293.66, 0.7], [261.63, 0.7], [349.23, 0.7], [329.63, 1.3],
+      [261.63, 0.35], [261.63, 0.35], [293.66, 0.7], [261.63, 0.7], [392.00, 0.7], [349.23, 1.3],
+      [261.63, 0.35], [261.63, 0.35], [523.25, 0.7], [440.00, 0.7], [349.23, 0.7], [329.63, 0.7], [293.66, 1.3],
+      [466.16, 0.35], [466.16, 0.35], [440.00, 0.7], [349.23, 0.7], [392.00, 0.7], [349.23, 1.5]
+    ];
+
+    function playMelody() {
+      stopMelody();
+      if (!musicEnabled) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      let time = audioCtx.currentTime + 0.05;
+      notes.forEach(([freq, dur]) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, time);
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.exponentialRampToValueAtTime(0.08, time + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + dur * 0.92);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(time);
+        osc.stop(time + dur);
+        time += dur;
+      });
+      musicTimer = setTimeout(playMelody, time * 1000 - audioCtx.currentTime * 1000 + 800);
+    }
+
+    function stopMelody() {
+      if (musicTimer) {
+        clearTimeout(musicTimer);
+        musicTimer = null;
+      }
+    }
+
+    const musicBtn = document.getElementById("music-btn");
+    musicBtn.addEventListener("click", () => {
+      musicEnabled = !musicEnabled;
+      musicBtn.textContent = musicEnabled ? "🎵 เพลง: เปิด" : "🔇 เพลง: ปิด";
+      if (musicEnabled) playMelody();
+      else stopMelody();
+    });
+
+    // พลุกระดาษ (Confetti)
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    let confettiPieces = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function burstConfetti() {
+      const colors = ["#ec4899", "#8b5cf6", "#f59e0b", "#10b981", "#3b82f6", "#f43f5e"];
+      confettiPieces = Array.from({ length: 150 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.5,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        vy: 2.5 + Math.random() * 4.5,
+        vx: -2.5 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vr: -0.12 + Math.random() * 0.24,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+    }
+
+    function loopConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      confettiPieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      confettiPieces = confettiPieces.filter((p) => p.y < canvas.height + 30);
+      requestAnimationFrame(loopConfetti);
+    }
+    loopConfetti();
+
+    // ลำดับหน้าเล่น
+    const stepGift = document.getElementById("step-gift");
+    const stepCake = document.getElementById("step-cake");
+    const stepCard = document.getElementById("step-card");
+    const flame = document.getElementById("flame");
+
+    function openGift() {
+      stepGift.classList.add("hidden");
+      stepCake.classList.remove("hidden");
+      flame.classList.remove("hidden");
+      playMelody();
+    }
+
+    function blowCandle() {
+      flame.classList.add("hidden");
+      burstConfetti();
+      setTimeout(() => {
+        stepCake.classList.add("hidden");
+        stepCard.classList.remove("hidden");
+      }, 450);
+    }
+
+    document.getElementById("gift-box").addEventListener("click", openGift);
+    document.getElementById("open-gift-btn").addEventListener("click", openGift);
+    document.getElementById("cake-trigger").addEventListener("click", blowCandle);
+    document.getElementById("blow-btn").addEventListener("click", blowCandle);
+    document.getElementById("replay-confetti-btn").addEventListener("click", burstConfetti);
+    document.getElementById("restart-btn").addEventListener("click", () => {
+      stepCard.classList.add("hidden");
+      stepGift.classList.remove("hidden");
+      stopMelody();
+    });
+
+    // ปรับแต่งการ์ดและคัดลอกลิงก์
+    const modal = document.getElementById("edit-modal");
+    const inputTo = document.getElementById("input-to");
+    const inputWish = document.getElementById("input-wish");
+    const inputFrom = document.getElementById("input-from");
+    const toast = document.getElementById("save-toast");
+
+    document.getElementById("edit-btn").addEventListener("click", () => {
+      inputTo.value = cardData.to;
+      inputWish.value = cardData.wish;
+      inputFrom.value = cardData.from;
+      toast.textContent = "";
+      modal.classList.remove("hidden");
+    });
+
+    document.getElementById("close-modal-btn").addEventListener("click", () => {
+      modal.classList.add("hidden");
+    });
+
+    document.getElementById("save-share-btn").addEventListener("click", async () => {
+      cardData = {
+        to: inputTo.value.trim() || defaultData.to,
+        wish: inputWish.value.trim() || defaultData.wish,
+        from: inputFrom.value.trim() || defaultData.from
+      };
+      localStorage.setItem("bday_card_v1", JSON.stringify(cardData));
+      renderCard();
+
+      const url = new URL(window.location.href);
+      url.searchParams.set("to", cardData.to);
+      url.searchParams.set("wish", cardData.wish);
+      url.searchParams.set("from", cardData.from);
+      window.history.replaceState({}, "", url.toString());
+
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        toast.textContent = "บันทึกแล้ว และคัดลอกลิงก์เรียบร้อย!";
+      } catch {
+        toast.textContent = "บันทึกข้อความเรียบร้อยแล้ว!";
+      }
+    });
+  </script>
+</body>
+</html>
+    
